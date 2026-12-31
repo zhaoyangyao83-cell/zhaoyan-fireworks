@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#050817">
+<title>赵妍 · 烟花之夜</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050817}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 18%,rgba(2,4,18,.18) 62%,rgba(2,3,13,.72) 100%)}
+.stars{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 18%,#ffffffaa 50%,transparent 100%),radial-gradient(1px 1px at 83% 22%,#ffffff88 50%,transparent 100%),radial-gradient(1px 1px at 66% 76%,#ffffff77 50%,transparent 100%),radial-gradient(1px 1px at 25% 68%,#ffffff66 50%,transparent 100%),radial-gradient(1px 1px at 91% 61%,#ffffff88 50%,transparent 100%);opacity:.65}
+.center{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:20px}
+.name-wrap{transform:translateY(-1vh);animation:appear 2s ease both}
+.kicker{font-size:10px;letter-spacing:.72em;color:#d8c69c;opacity:.82;margin:0 0 22px 8px;text-transform:uppercase}
+h1{margin:0 0 19px 0;padding-left:.18em;font-family:"STSong","Songti SC","Noto Serif CJK SC",serif;font-size:clamp(58px,15vw,128px);font-weight:500;letter-spacing:.18em;line-height:1.15;color:#f7f4ff;text-shadow:0 0 2px #fff,0 0 14px #d9d0ffcc,0 0 34px #9c8cff88,0 0 68px #7e75ff44}
+.rule{width:74px;height:1px;margin:0 auto 17px;background:linear-gradient(90deg,transparent,#e8c78d,transparent);opacity:.9}
+.subtitle{font-family:"STSong","Songti SC",serif;font-size:clamp(13px,3vw,17px);letter-spacing:.42em;padding-left:.42em;color:#f2dfc2;text-shadow:0 0 16px #ffb76a66}
+.hint{position:fixed;bottom:25px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.28em;color:#d6c9b18c;pointer-events:none}
+@keyframes appear{from{opacity:0;transform:translateY(12px) scale(.97);filter:blur(8px)}to{opacity:1;transform:translateY(-1vh) scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.name-wrap{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas><div class="stars"></div><div class="vignette"></div>
+<main class="center"><div class="name-wrap">
+  <div class="kicker">A NIGHT OF FIREWORKS</div>
+  <h1>赵妍</h1>
+  <div class="rule"></div>
+  <div class="subtitle">愿每一刻都闪闪发光</div>
+</div></main>
+<div class="hint">轻触夜空 · 点亮烟花</div>
+<script>
+(()=>{
+const canvas=document.getElementById('sky'),ctx=canvas.getContext('2d');
+let W=0,H=0,D=1,rockets=[],particles=[],last=0,autoTimer=0;
+const palette=['#ffe6a6','#ffd06e','#ff9e9e','#e6a0ff','#a8c8ff','#fff3d4'];
+function resize(){D=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
+addEventListener('resize',resize);resize();
+function launch(x,y){
+ const color=palette[Math.random()*palette.length|0];
+ rockets.push({x:W*(.18+Math.random()*.64),y:H+8,tx:x??W*(.12+Math.random()*.76),ty:y??H*(.16+Math.random()*.43),color,trail:[]});
+}
+function explode(x,y,color){
+ const count=100+Math.random()*65|0,shape=Math.random();
+ for(let i=0;i<count;i++){
+  const a=Math.PI*2*i/count+(Math.random()-.5)*.08;
+  const speed=(Math.random()*.5+.5)*(shape<.25?3.7:shape<.5?5.1:4.4);
+  particles.push({x,y,px:x,py:y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:55+Math.random()*30,age:0,size:.7+Math.random()*1.65,color:Math.random()<.13?palette[Math.random()*palette.length|0]:color,twinkle:Math.random()});
+ }
+ // a few slow golden embers
+ for(let i=0;i<18;i++){let a=Math.random()*Math.PI*2,s=Math.random()*2.2+.3;particles.push({x,y,px:x,py:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:82+Math.random()*30,age:0,size:1+Math.random()*1.2,color:'#ffd995',twinkle:1})}
+}
+function draw(){
+ ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(5,8,23,.22)';ctx.fillRect(0,0,W,H);
+ ctx.globalCompositeOperation='lighter';
+ for(let i=rockets.length-1;i>=0;i--){
+  const r=rockets[i];r.trail.push({x:r.x,y:r.y});if(r.trail.length>8)r.trail.shift();
+  r.x+=(r.tx-r.x)*.043;r.y+=(r.ty-r.y)*.043;
+  for(let j=0;j<r.trail.length;j++){let t=r.trail[j];ctx.globalAlpha=j/r.trail.length*.45;ctx.fillStyle=r.color;ctx.beginPath();ctx.arc(t.x,t.y,1.3,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;ctx.shadowBlur=10;ctx.shadowColor=r.color;ctx.fillStyle='#fff8df';ctx.beginPath();ctx.arc(r.x,r.y,2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  if(Math.hypot(r.tx-r.x,r.ty-r.y)<10){explode(r.tx,r.ty,r.color);rockets.splice(i,1)}
+ }
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];p.age++;const oldX=p.x,oldY=p.y;p.x+=p.vx;p.y+=p.vy;p.vx*=.986;p.vy=p.vy*.986+.018;
+  const fade=Math.max(0,1-p.age/p.life);ctx.globalAlpha=fade*.82;
+  ctx.strokeStyle=p.color;ctx.lineWidth=p.size;ctx.beginPath();ctx.moveTo(oldX,oldY);ctx.lineTo(p.x,p.y);ctx.stroke();
+  if(p.age>=p.life)particles.splice(i,1)
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ requestAnimationFrame(draw)
+}
+function auto(){
+ launch(W*(.10+Math.random()*.80),H*(.12+Math.random()*.42));
+ // Most volleys include several staggered rockets; occasional quiet beats add rhythm.
+ const volley=Math.random()<.72?2+(Math.random()*2|0):1;
+ for(let k=1;k<volley;k++){
+   setTimeout(()=>launch(W*(.10+Math.random()*.80),H*(.12+Math.random()*.42)),k*(260+Math.random()*180)+Math.random()*120);
+ }
+ autoTimer=1050+Math.random()*650;
+ setTimeout(auto,autoTimer);
+}
+draw();setTimeout(auto,350);setTimeout(()=>launch(W*.28,H*.32),650);setTimeout(()=>launch(W*.73,H*.27),1250);setTimeout(()=>launch(W*.5,H*.2),1900);
+addEventListener('pointerdown',e=>{launch(e.clientX,e.clientY);setTimeout(()=>launch(Math.min(W-20,Math.max(20,e.clientX+(Math.random()-.5)*150)),Math.max(60,e.clientY-55)),160)});
+})();
+</script>
+</body>
+</html>
